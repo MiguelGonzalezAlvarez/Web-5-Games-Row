@@ -61,23 +61,34 @@ Intake ──► Triage ──► Planning ──► Building ──► Review �
 - **Artifact**: Working commits on the feature branch + pasted verification report in `.factory/runs/YYYY-MM-DD-<slug>.md`.
 - **Exit Gate**: All relevant checks pass, diff stays strictly within the plan, and item moves to `Review`.
 
-### Stage 5: Review (Mandatory Independent Verification)
-- **Goal**: Catch defects, regressions, scope creep, and style violations *before* human review or merge.
-- **Independence Rule**: Review **MUST** be performed in a **separate agent session** (or by a distinct reviewer agent) that did **not** author the code. Self-review does not satisfy this gate.
-- **Procedure**:
+### Stage 5: Review (Dual Independent Verification Gates)
+- **Goal**: Catch defects, regressions, scope creep, and product bloat *before* merging into `master`.
+- **Independence Rule**: Both review gates **MUST** be performed in **separate agent sessions** distinct from the authoring session. Self-review never satisfies either gate.
+- **Stage 5A — Technical Independent Review**:
   1. Read the work item, plan, `.factory/LEARNINGS.md`, and the full `git diff master...HEAD`.
-  2. Independently run `./scripts/factory-check.sh`.
-  3. Complete a structured review using `.factory/templates/review.md` and append it to the run log.
-- **Verdicts**:
-  - `APPROVE`: Ready to open/update PR and move to `Done` (awaiting human merge).
-  - `REQUEST_CHANGES`: Returns to `Building` with specific, actionable findings.
+  2. Independently run `./scripts/factory-check.sh --strict` (must exit `0` with `0` failed and `0` skipped).
+  3. Verify acceptance criteria, test quality, security, and zero regressions using `.factory/templates/review.md`.
+  4. Verdict: `APPROVED` or `CHANGES_REQUESTED` (returns to `Building`, max 2 cycles).
+- **Stage 5B — Final Product & Anti-Bloat Gatekeeper (Required for Auto-Merge)**:
+  1. Runs **after** Stage 5A `APPROVED` and **after** the PR is opened and GitHub CI checks are green (no failing checks).
+  2. A separate final reviewer agent inspects the PR diff, description, and project trajectory (`.factory/BOARD.md` + `README.md`) to answer:
+     - *Direction*: Does this genuinely move *5 Games in a Row* in the right direction?
+     - *Anti-Bloat*: Is there any garbage, dead code, over-engineering, cosmetic churn, or unnecessary complexity?
+     - *Completeness*: Are all local (`./scripts/factory-check.sh --strict`) and GitHub PR checks green with zero merge conflicts?
+  3. Verdict:
+     - `MERGE_APPROVED`: Authorized for autonomous squash-merge into `master`.
+     - `HOLD_FOR_HUMAN`: Do **NOT** merge; leave the PR open with the gatekeeper's rationale for human decision.
 
-### Stage 6: Done
-- **Goal**: Hand off a clean, review-ready Pull Request to the human maintainer and capture learnings.
+### Stage 6: Done (Conditional Auto-Merge & Learning Capture)
+- **Goal**: Safely land verified, gatekeeper-approved changes into `master` via PR and capture learnings.
 - **Actions**:
-  1. Push `factory/YYYY-MM-DD-<slug>` and open a PR against `master` using `.github/PULL_REQUEST_TEMPLATE.md` (linking the run log and pasting `./scripts/factory-check.sh` output).
-  2. Record any newly discovered patterns, quirks, or failure modes in `.factory/LEARNINGS.md`.
-  3. Update `.factory/BOARD.md` (move item to `Done` with PR link) and finalize `.factory/runs/YYYY-MM-DD-<slug>.md`.
+  1. Push `factory/YYYY-MM-DD-<slug>` and open a PR against `master` using `.github/PULL_REQUEST_TEMPLATE.md` (linking the run log, pasting `./scripts/factory-check.sh --strict` output, and Stage 5A verdict).
+  2. Verify GitHub PR checks (`gh pr checks`) have no failures and the PR is cleanly mergeable.
+  3. Run **Stage 5B (Final Product & Anti-Bloat Gatekeeper)** and record its verdict in the PR comments and run log.
+  4. **Auto-Merge Rule**:
+     - If **ALL** conditions hold (`./scripts/factory-check.sh --strict` PASS with 0 failed/0 skipped + Stage 5A `APPROVED` + GitHub CI checks green + Stage 5B `MERGE_APPROVED`), merge via `gh pr merge <num> --squash --delete-branch` (never push directly to `master`).
+     - If **ANY** condition fails or Stage 5B returns `HOLD_FOR_HUMAN`, leave the PR open for human review.
+  5. Record newly discovered patterns or pitfalls in `.factory/LEARNINGS.md`, update `.factory/BOARD.md` (`Done` if merged, `Review` if held), and finalize `.factory/runs/YYYY-MM-DD-<slug>.md`.
 
 ---
 

@@ -74,7 +74,7 @@ export function ErrorState({
         )}
       </div>
 
-      {showDetails && error && (
+      {showDetails && Boolean(error) && (
         <details className={styles.details}>
           <summary className={styles.detailsSummary}>
             Technical Details

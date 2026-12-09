@@ -1,4 +1,4 @@
-import type { Standing, Match, ChallengeStatus, ProvidersResponse, ApiError } from './types';
+import type { Standing, Match, ChallengeStatus, ProvidersResponse } from './types';
 
 const API_BASE_URL = import.meta.env.PUBLIC_API_URL || 'http://localhost:8002/api/v1';
 const DEFAULT_TIMEOUT = 15000;

@@ -90,6 +90,7 @@ export function useApiTheme() {
     season?: string;
     has_logos?: boolean;
     has_finished_matches?: boolean;
+    is_free?: boolean;
   } | null>(null);
 
   const fetchCurrentProvider = useCallback(async () => {

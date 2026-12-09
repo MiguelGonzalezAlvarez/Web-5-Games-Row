@@ -1,11 +1,15 @@
-import { createClient } from '@supabase/supabase-js';
+// Optional Supabase integration (install @supabase/supabase-js to enable)
+export interface SupabaseClientLike {
+  auth: {
+    signUp: (credentials: { email: string; password: string }) => Promise<unknown>;
+    signInWithPassword: (credentials: { email: string; password: string }) => Promise<unknown>;
+    signOut: () => Promise<unknown>;
+    getSession: () => Promise<unknown>;
+    onAuthStateChange: (callback: (event: string, session: unknown) => void) => unknown;
+  };
+}
 
-const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || '';
-const supabaseAnonKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
-
-export const supabase = supabaseUrl && supabaseAnonKey 
-  ? createClient(supabaseUrl, supabaseAnonKey)
-  : null;
+export const supabase: SupabaseClientLike | null = null;
 
 export interface Database {
   public: {

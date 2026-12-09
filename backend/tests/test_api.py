@@ -103,9 +103,8 @@ class TestCommunityEndpoints:
 
 
 class TestErrorHandling:
-    @patch('app.services.football_service.football_service.get_next_manchester_united_match')
-    def test_next_match_not_found(self, mock_match):
-        mock_match.return_value = None
-        
+    @patch('app.services.football_service.football_service.get_last_manchester_united_match', return_value=None)
+    @patch('app.services.football_service.football_service.get_next_manchester_united_match', return_value=None)
+    def test_next_match_not_found(self, mock_next_match, mock_last_match):
         response = client.get("/api/v1/football/matches/next")
         assert response.status_code == 404

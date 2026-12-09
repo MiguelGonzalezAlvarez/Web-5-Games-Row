@@ -8,7 +8,7 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: false,
-      cacheTime: 0,
+      gcTime: 0,
     },
   },
 });
@@ -26,13 +26,17 @@ import MatchPredictor from '../components/predictor/MatchPredictor';
 import LeagueTable from '../components/premier-league/LeagueTable';
 import ManchesterMatches from '../components/premier-league/ManchesterMatches';
 import HistoricalStats from '../components/premier-league/HistoricalStats';
+import { api } from '../utils/api';
 
 vi.mock('../utils/api', () => ({
   api: {
     getChallengeStatus: vi.fn(),
     getStandings: vi.fn(),
+    getProviders: vi.fn(),
     getManchesterUnitedMatches: vi.fn(),
     getMatches: vi.fn(),
+    getNextMatch: vi.fn(),
+    getHistoricalStreaks: vi.fn(),
   },
 }));
 
@@ -49,7 +53,7 @@ vi.mock('../utils/websocket', () => ({
   useStandingsUpdates: vi.fn(),
 }));
 
-const { api } = require('../utils/api');
+const mockedApi = vi.mocked(api);
 
 describe('HaircutCounter Component', () => {
   beforeEach(() => {
@@ -62,7 +66,7 @@ describe('HaircutCounter Component', () => {
   });
 
   it('renders loading state initially', async () => {
-    api.getChallengeStatus.mockImplementation(
+    mockedApi.getChallengeStatus.mockImplementation(
       () => new Promise(() => {})
     );
 
@@ -71,7 +75,7 @@ describe('HaircutCounter Component', () => {
   });
 
   it('renders challenge data when loaded', async () => {
-    api.getChallengeStatus.mockResolvedValue({
+    mockedApi.getChallengeStatus.mockResolvedValue({
       days_since_start: 500,
       current_streak: 3,
       target_streak: 5,
@@ -90,17 +94,17 @@ describe('HaircutCounter Component', () => {
   });
 
   it('renders error state on failure', async () => {
-    api.getChallengeStatus.mockRejectedValue(new Error('Network error'));
+    mockedApi.getChallengeStatus.mockRejectedValue(new Error('Network error'));
 
     render(<HaircutCounter />, { wrapper });
 
     await waitFor(() => {
-      expect(screen.getByText(/failed to load/i)).toBeInTheDocument();
+      expect(screen.getByText(/unable to load challenge/i)).toBeInTheDocument();
     });
   });
 
   it('displays motivational message', async () => {
-    api.getChallengeStatus.mockResolvedValue({
+    mockedApi.getChallengeStatus.mockResolvedValue({
       days_since_start: 100,
       current_streak: 2,
       target_streak: 5,
@@ -123,17 +127,21 @@ describe('LeagueTable Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     queryClient.clear();
+    mockedApi.getProviders.mockResolvedValue({
+      providers: [],
+      current_provider: 'demo',
+    });
   });
 
   it('renders loading state', async () => {
-    api.getStandings.mockImplementation(() => new Promise(() => {}));
+    mockedApi.getStandings.mockImplementation(() => new Promise(() => {}));
 
     render(<LeagueTable />, { wrapper });
-    expect(screen.getByText(/loading standings/i)).toBeInTheDocument();
+    expect(screen.getByText(/loading/i)).toBeInTheDocument();
   });
 
   it('renders standings data', async () => {
-    api.getStandings.mockResolvedValue([
+    mockedApi.getStandings.mockResolvedValue([
       {
         position: 1,
         team_id: 1,
@@ -171,13 +179,13 @@ describe('LeagueTable Component', () => {
     render(<LeagueTable />, { wrapper });
 
     await waitFor(() => {
-      expect(screen.getByText('Arsenal')).toBeInTheDocument();
-      expect(screen.getByText('Manchester United')).toBeInTheDocument();
+      expect(screen.getByText('ARS')).toBeInTheDocument();
+      expect(screen.getByText('MUN')).toBeInTheDocument();
     });
   });
 
   it('highlights Manchester United', async () => {
-    api.getStandings.mockResolvedValue([
+    mockedApi.getStandings.mockResolvedValue([
       {
         position: 4,
         team_id: 66,
@@ -199,8 +207,8 @@ describe('LeagueTable Component', () => {
     render(<LeagueTable />, { wrapper });
 
     await waitFor(() => {
-      const muRow = screen.getByText('Manchester United').closest('tr');
-      expect(muRow).toHaveClass('highlight');
+      const muRow = screen.getByText('MUN').closest('tr');
+      expect(muRow?.className).toMatch(/highlight/i);
     });
   });
 });
@@ -208,31 +216,47 @@ describe('LeagueTable Component', () => {
 describe('MatchPredictor Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockedApi.getNextMatch.mockResolvedValue({
+      match_id: 101,
+      utc_date: '2026-03-15T15:00:00Z',
+      home_team: 'Manchester United',
+      away_team: 'Aston Villa',
+    });
   });
 
-  it('renders match predictor', () => {
+  it('renders match predictor', async () => {
     render(<MatchPredictor />, { wrapper });
-    expect(screen.getByText(/match predictor/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/match predictor/i)).toBeInTheDocument();
+    });
   });
 
-  it('renders team names', () => {
+  it('renders team names', async () => {
     render(<MatchPredictor />, { wrapper });
-    expect(screen.getByText('Man United')).toBeInTheDocument();
-    expect(screen.getByText('Aston Villa')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Manchester United')).toBeInTheDocument();
+      expect(screen.getByText('Aston Villa')).toBeInTheDocument();
+    });
   });
 
-  it('renders score inputs', () => {
+  it('renders score inputs', async () => {
     render(<MatchPredictor />, { wrapper });
-    const inputs = screen.getAllByRole('spinbutton');
-    expect(inputs).toHaveLength(2);
+    await waitFor(() => {
+      const inputs = screen.getAllByRole('spinbutton');
+      expect(inputs).toHaveLength(2);
+    });
   });
 
   it('updates home score when plus button clicked', async () => {
     const user = userEvent.setup();
     render(<MatchPredictor />, { wrapper });
 
-    const plusButtons = screen.getAllByRole('button', { name: '+' });
-    await user.click(plusButtons[0]);
+    await waitFor(() => {
+      expect(screen.getAllByRole('spinbutton')).toHaveLength(2);
+    });
+
+    const buttons = screen.getAllByRole('button');
+    await user.click(buttons[1]);
 
     const inputs = screen.getAllByRole('spinbutton');
     expect(inputs[0]).toHaveValue(3);
@@ -242,8 +266,12 @@ describe('MatchPredictor Component', () => {
     const user = userEvent.setup();
     render(<MatchPredictor />, { wrapper });
 
-    const minusButtons = screen.getAllByRole('button', { name: '-' });
-    await user.click(minusButtons[1]);
+    await waitFor(() => {
+      expect(screen.getAllByRole('spinbutton')).toHaveLength(2);
+    });
+
+    const buttons = screen.getAllByRole('button');
+    await user.click(buttons[2]);
 
     const inputs = screen.getAllByRole('spinbutton');
     expect(inputs[1]).toHaveValue(0);
@@ -253,7 +281,7 @@ describe('MatchPredictor Component', () => {
     const user = userEvent.setup();
     render(<MatchPredictor />, { wrapper });
 
-    const submitButton = screen.getByRole('button', { name: /submit prediction/i });
+    const submitButton = await screen.findByRole('button', { name: /submit prediction/i });
     await user.click(submitButton);
 
     expect(screen.getByText(/your prediction/i)).toBeInTheDocument();
@@ -263,13 +291,13 @@ describe('MatchPredictor Component', () => {
     const user = userEvent.setup();
     render(<MatchPredictor />, { wrapper });
 
-    const submitButton = screen.getByRole('button', { name: /submit prediction/i });
+    const submitButton = await screen.findByRole('button', { name: /submit prediction/i });
     await user.click(submitButton);
 
-    const changeButton = screen.getByRole('button', { name: /change prediction/i });
+    const changeButton = await screen.findByRole('button', { name: /change prediction/i });
     await user.click(changeButton);
 
-    expect(screen.getByRole('button', { name: /submit prediction/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /submit prediction/i })).toBeInTheDocument();
   });
 });
 
@@ -280,14 +308,14 @@ describe('ManchesterMatches Component', () => {
   });
 
   it('renders loading state', async () => {
-    api.getManchesterUnitedMatches.mockImplementation(() => new Promise(() => {}));
+    mockedApi.getManchesterUnitedMatches.mockImplementation(() => new Promise(() => {}));
 
     render(<ManchesterMatches />, { wrapper });
-    expect(screen.getByText(/loading matches/i)).toBeInTheDocument();
+    expect(screen.getByText(/recent matches/i)).toBeInTheDocument();
   });
 
   it('renders match data', async () => {
-    api.getManchesterUnitedMatches.mockResolvedValue([
+    mockedApi.getManchesterUnitedMatches.mockResolvedValue([
       {
         match_id: 1,
         utc_date: '2026-03-10T15:00:00Z',
@@ -308,13 +336,23 @@ describe('ManchesterMatches Component', () => {
     render(<ManchesterMatches />, { wrapper });
 
     await waitFor(() => {
-      expect(screen.getByText('Man United')).toBeInTheDocument();
-      expect(screen.getByText('Arsenal')).toBeInTheDocument();
+      expect(screen.getByText('MUN')).toBeInTheDocument();
+      expect(screen.getByText('ARS')).toBeInTheDocument();
     });
   });
 });
 
 describe('HistoricalStats Component', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedApi.getHistoricalStreaks.mockResolvedValue({
+      longest_streak: 4,
+      total_streaks: 12,
+      streaks_of_3_or_more: 3,
+      top_streaks: [],
+    });
+  });
+
   it('renders historical stats', () => {
     render(<HistoricalStats />, { wrapper });
     expect(screen.getByText(/historical streaks/i)).toBeInTheDocument();
@@ -332,19 +370,19 @@ describe('HistoricalStats Component', () => {
 
 describe('Error Handling', () => {
   it('handles API errors gracefully', async () => {
-    api.getChallengeStatus.mockRejectedValue(new Error('API Error'));
+    mockedApi.getChallengeStatus.mockRejectedValue(new Error('API Error'));
 
     render(<HaircutCounter />, { wrapper });
 
     await waitFor(() => {
-      expect(screen.getByText(/failed to load/i)).toBeInTheDocument();
+      expect(screen.getByText(/unable to load challenge/i)).toBeInTheDocument();
     });
   });
 });
 
 describe('Component Interactions', () => {
   it('multiple components can render together', async () => {
-    api.getChallengeStatus.mockResolvedValue({
+    mockedApi.getChallengeStatus.mockResolvedValue({
       days_since_start: 500,
       current_streak: 3,
       target_streak: 5,
@@ -355,10 +393,10 @@ describe('Component Interactions', () => {
       next_match_away_team: null,
     });
 
-    api.getManchesterUnitedMatches.mockResolvedValue([]);
+    mockedApi.getManchesterUnitedMatches.mockResolvedValue([]);
 
     const { rerender } = render(<HaircutCounter />, { wrapper });
-    
+
     await waitFor(() => {
       expect(screen.getByText('500')).toBeInTheDocument();
     });

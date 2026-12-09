@@ -85,3 +85,9 @@ cd frontend && npm ci
 ## 4. Changelog of Learnings
 
 - **2026-12-09**: Initialized from codebase audit (`master` @ `7732ff2`). Documented Astro island context isolation, `base: '/5-Games-Row'` mismatch, `npm test` watch-mode trap, `deploy` branch hazard, `CommunityFeed.tsx:28` bug, backend auth/WebSocket pitfalls, and 525 pre-existing ruff issues.
+- **2026-12-09 (`WI-001`)**:
+  - Backend requires `pydantic[email]` (`email-validator`) for `EmailStr` in `app/schemas/schemas.py` — pinned in `backend/requirements.txt`.
+  - Backend API tests require SQLite tables initialized before `TestClient` requests; handled via session-autouse `backend/tests/conftest.py`.
+  - Frontend Vitest requires `resolve.alias['@'] = ./src` in `frontend/vitest.config.ts` to resolve `@/lib/utils`.
+  - Frontend tests use ESM imports (`import { api } from '../utils/api'` + `vi.mocked(api)`), TanStack Query v5 `gcTime` (not `cacheTime`), and custom DOM matchers registered in `frontend/src/__tests__/setup.ts`.
+  - `frontend/package.json` now includes `test:run`, `typecheck`, and safe `deploy` targeting `gh-pages`.

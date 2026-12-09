@@ -10,10 +10,12 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest",
+    "test:run": "vitest run",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint src --ext .ts,.tsx",
-    "deploy": "gh-pages -d dist -b master"
+    "deploy": "gh-pages -d dist -b gh-pages"
   },
   "dependencies": {
     "@astrojs/react": "^3.0.9",

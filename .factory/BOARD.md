@@ -99,13 +99,14 @@ Prioritized backlog seeded from the initial codebase audit (ordered by priority 
 
 ## Review
 
-- **WI-001 `[bug]` `[P0]` Repair Test Suites, Build-Breaking Errors & Deploy Script** — Branch `factory/2026-12-09-wi-001-repair-tests-and-build`, run log [`.factory/runs/2026-12-09-wi-001-repair-tests-and-build.md`](./runs/2026-12-09-wi-001-repair-tests-and-build.md). Under independent review.
+*(Empty)*
 
 ---
 
 ## Done
 
-- **WI-000 `[infra]` Bootstrap AI Software Factory** — Added `.factory/` specification, templates, board, learnings, checkpointed `runs/` directory, `scripts/factory-check.sh`, GitHub PR/Issue templates, `AGENTS.md`, and `master` CI trigger in `.github/workflows/ci-cd.yml`.
+- **WI-001 `[bug]` `[P0]` Repair Test Suites, Build-Breaking Errors & Deploy Script** — Merged via PR #2 (`30/30` pytest, `28/28` Vitest, `0` TS errors, Astro build passing, safe `gh-pages` deploy script).
+- **WI-000 `[infra]` Bootstrap AI Software Factory** — Merged via PR #1. Added `.factory/` specification, templates, board, learnings, checkpointed `runs/` directory, `scripts/factory-check.sh`, GitHub PR/Issue templates, `AGENTS.md`, and `master` CI trigger in `.github/workflows/ci-cd.yml`.
 
 ---
 

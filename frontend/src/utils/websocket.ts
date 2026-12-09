@@ -31,7 +31,7 @@ export function useWebSocket({
   const [isConnected, setIsConnected] = useState(false);
   const [lastMessage, setLastMessage] = useState<WebSocketMessage | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
-  const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
+  const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
 
   const connect = useCallback(() => {
     const wsUrl = `${import.meta.env.PUBLIC_WS_URL || 'ws://localhost:8000'}/ws/${channel}${token ? `?token=${token}` : ''}`;

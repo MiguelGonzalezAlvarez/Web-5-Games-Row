@@ -15,6 +15,7 @@ import styles from './CommunityFeed.module.css';
 export default function CommunityFeed() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [newPostUrl, setNewPostUrl] = useState('');
   const [newPostCaption, setNewPostCaption] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -22,6 +23,7 @@ export default function CommunityFeed() {
   useEffect(() => {
     async function fetchPosts() {
       try {
+        setError(null);
         const data = await api.getPosts();
         setPosts(data);
       } catch (err) {
@@ -103,10 +105,7 @@ export default function CommunityFeed() {
       >
         <h3>Share Your Support</h3>
         <form onSubmit={handleSubmit} className={styles.form}>
-          <motion.div 
-            className={styles.inputWrapper}
-            whileFocusWithin={{ scale: 1.01 }}
-          >
+          <motion.div className={styles.inputWrapper}>
             <Image size={18} className={styles.inputIcon} />
             <input
               type="url"
@@ -117,10 +116,7 @@ export default function CommunityFeed() {
               required
             />
           </motion.div>
-          <motion.div 
-            className={styles.textareaWrapper}
-            whileFocusWithin={{ scale: 1.01 }}
-          >
+          <motion.div className={styles.textareaWrapper}>
             <textarea
               placeholder="Add a caption... (optional)"
               value={newPostCaption}
@@ -158,7 +154,17 @@ export default function CommunityFeed() {
         transition={{ delay: 0.2 }}
       >
         <h3>Community Posts</h3>
-        {posts.length === 0 ? (
+        {error ? (
+          <motion.div
+            className={styles.empty}
+            role="alert"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+          >
+            <Info size={32} className={styles.emptyIcon} />
+            <p>{error}</p>
+          </motion.div>
+        ) : posts.length === 0 ? (
           <motion.div 
             className={styles.empty}
             initial={{ opacity: 0, scale: 0.95 }}

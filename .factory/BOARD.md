@@ -10,18 +10,6 @@
 
 Prioritized backlog seeded from the initial codebase audit (ordered by priority & impact):
 
-### WI-001 `[bug]` `[P0]` Repair Test Suites, Build-Breaking Errors & Deploy Script
-- **Area**: `fullstack`
-- **Value**: Establishes reliable green quality gates (`pytest`, `vitest --run`, `tsc`, `eslint`, `astro build`).
-- **Scope**:
-  - Fix undefined `setError(...)` in `frontend/src/components/community/CommunityFeed.tsx:28`.
-  - Fix `frontend/package.json` `"deploy"` script (targets `gh-pages` branch, NOT `master`, to prevent overwriting `master`), and add `"test:run"` and `"typecheck"` npm scripts.
-  - Repair stale backend tests (`test_api.py`, `test_api_integration.py`, `test_services.py` — e.g., `test_next_match_not_found` fallback, `test_service_initialization` provider allowlist) and frontend tests (`components.test.tsx`, `integration.test.tsx` — ESM `require(...)`, missing `getNextMatch` mock, `ErrorState` assertion).
-  - *(Note: `.github/workflows/ci-cd.yml` `master` branch trigger was already fixed during factory setup.)*
-- **Acceptance Criteria**:
-  - Backend `pytest tests/ -v`, frontend `npm test -- --run`, `npx tsc --noEmit`, and `npm run build` all pass cleanly.
-  - `frontend/package.json` `deploy` no longer targets `master`.
-
 ### WI-002 `[bug]` `[P0]` Fix Astro Base-Path Navigation, Active Nav State & Missing Assets
 - **Area**: `frontend`
 - **Value**: Fixes broken links and 404 assets under `base: '/5-Games-Row'` and gives users clear active-page orientation.
@@ -111,7 +99,7 @@ Prioritized backlog seeded from the initial codebase audit (ordered by priority 
 
 ## Review
 
-*(Empty)*
+- **WI-001 `[bug]` `[P0]` Repair Test Suites, Build-Breaking Errors & Deploy Script** — Branch `factory/2026-12-09-wi-001-repair-tests-and-build`, run log [`.factory/runs/2026-12-09-wi-001-repair-tests-and-build.md`](./runs/2026-12-09-wi-001-repair-tests-and-build.md). Under independent review.
 
 ---
 

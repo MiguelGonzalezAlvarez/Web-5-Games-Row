@@ -77,9 +77,17 @@ export interface Provider {
   is_default: boolean;
 }
 
+export interface ProviderMetadata {
+  season?: string;
+  has_logos?: boolean;
+  has_finished_matches?: boolean;
+  is_free?: boolean;
+}
+
 export interface ProvidersResponse {
   providers: Provider[];
   current_provider: string;
+  current_metadata?: ProviderMetadata;
 }
 
 export interface ApiError {
